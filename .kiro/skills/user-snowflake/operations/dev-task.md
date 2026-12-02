@@ -1,6 +1,6 @@
 # DEV 任务：只读状态与历史，以及经同意后的手动运行
 
-DEV 的任务图（`CORE` → `PREPROCESS` → `EVALUATOR`、`PREPROCESS_STATS_DISPATCH`，统计检查是独立的根任务）定义在 `feature-lab` 的 `orchestration/create_tasks.sql`，调度时间以 `SHOW TASKS IN SCHEMA FEATURELAB.DEV` 的 `schedule` 为准。接口是 `scripts/dev_task.py`（用法见脚本头部），走 `dev_op` 连接（`SKILL.md` 的连接表）。
+DEV 的任务图（`CORE` → `PREPROCESS` → `EVALUATOR`、`PREPROCESS_STATS_DISPATCH`，统计检查是独立的根任务）按任务分文件定义在 `feature-lab` 的 `orchestration/tasks/`（`create_tasks.sql` 是安装脚本，用 `!source` 引入这些文件；改现有任务只改对应文件，新增任务还要登记名称，规则见 `orchestration/README.md`），调度时间以 `SHOW TASKS IN SCHEMA FEATURELAB.DEV` 的 `schedule` 为准。接口是 `scripts/dev_task.py`（用法见脚本头部），走 `dev_op` 连接（`SKILL.md` 的连接表）。
 
 ## 默认只读
 
