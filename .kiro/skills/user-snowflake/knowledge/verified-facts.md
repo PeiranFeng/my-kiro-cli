@@ -4,7 +4,7 @@
 
 ## 连接与权限
 
-- `dbt` 与 `snow` 各用一套凭据：`profiles.yml` 的 `env_var('SNOWFLAKE_USER'|'SNOWFLAKE_PASSWORD'|'SNOWFLAKE_ACCOUNT')` 只读进程环境变量，不读 `~/.config/snowflake/config.toml`。跑 dbt 前 `source .kiro/local-context.sh`，并 export `DBT_PERSONAL_ROLE=FEATURELAB_PERSONAL_<USER>`、`DBT_PERSONAL_SCHEMA=DEV_<USER>`（`profiles.yml` 要求显式赋值）。
+- `dbt` 与 `snow` 各用一套凭据：`profiles.yml` 的 `env_var('SNOWFLAKE_USER'|'SNOWFLAKE_PASSWORD'|'SNOWFLAKE_ACCOUNT')` 只读进程环境变量，不读 `~/.config/snowflake/config.toml`。`SNOWFLAKE_USER` 必须是登录名（`local-context.sh` 从 `config.toml` 读入，用户名登录会报令牌无效，2026-12-01），个人 role 与 schema 的名字取自 `SNOWFLAKE_PERSONAL_NAME`；跑 dbt 前 `source .kiro/local-context.sh`，并 export `DBT_PERSONAL_ROLE=FEATURELAB_PERSONAL_<USER>`、`DBT_PERSONAL_SCHEMA=DEV_<USER>`（`profiles.yml` 要求显式赋值）。
 - 个人 role 没有 `FEATURELAB_DEV`/`FEATURELAB_PROD`：对 `--target dev|prod` 只执行 `dbt parse`，它纯本地解析、不连接 Snowflake；其余子命令只用 `--target personal`。DEV/PROD 的代码变更只走 CI/CD（`snowflake-guide.md#human-vs-runner`）；唯一的例外是用 `FEATURELAB_DEV_OP` 手动触发 DEV 已部署的任务图，见 `operations/dev-task.md`。
 - 用户名下的编程访问令牌带角色限制（`SHOW USER PROGRAMMATIC ACCESS TOKENS` 的 `role_restriction`）：用它登录的会话是受限会话，`USE ROLE` 报 "session is restricted"，连接时指定别的角色报 "not permitted for the credentials being used"，即使该角色已授给用户（2026-11-18）。换角色要换一个限定该角色的令牌与连接（`SKILL.md` 的连接表）。
 - `snow connection test -c <dev_op 连接>` 会报 `Could not use schema "DEV_<USER>"`：它尝试进入用户的默认 namespace，而 DEV_OP 看不到个人 schema；实际查询不受影响（2026-11-18）。

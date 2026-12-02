@@ -99,9 +99,10 @@ def export_feature_lab(fl_commit: str, workdir: Path) -> Path:
 
 
 def dbt(project: Path, args: str) -> int:
+    # The exported rev's own uv.lock picks the dbt version, so it matches the rev under test.
     command = (f"source '{sf.LOCAL_CONTEXT}' >/dev/null 2>&1; "
                f"export DBT_PERSONAL_ROLE={sf.ROLE} DBT_PERSONAL_SCHEMA={sf.SCHEMA}; "
-               f"uv run --project '{FL}' dbt {args} --project-dir '{project}' --profiles-dir '{project}'")
+               f"uv run --project '{project}' dbt {args} --project-dir '{project}' --profiles-dir '{project}'")
     return subprocess.run(["bash", "-c", command]).returncode
 
 

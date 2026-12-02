@@ -25,7 +25,7 @@ LIB="$1"; TAG="$2"; REV="${3:-HEAD}"
 python3 -B "$HERE/test_tag.py" check "$TAG"
 source "$HOME/data/my-kiro-cli/.kiro/local-context.sh" >/dev/null 2>&1
 C="$SNOWFLAKE_CONNECTION"
-USER_ID="$(echo "$SNOWFLAKE_USER" | tr '[:lower:]' '[:upper:]' | sed 's/[^A-Z0-9_]/_/g')"
+USER_ID="$(echo "$SNOWFLAKE_PERSONAL_NAME" | tr '[:lower:]' '[:upper:]' | sed 's/[^A-Z0-9_]/_/g')"
 SCHEMA="DEV_${USER_ID}"
 
 case "$LIB" in

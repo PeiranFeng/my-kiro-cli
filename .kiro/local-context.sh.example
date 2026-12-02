@@ -16,10 +16,12 @@ SNOWFLAKE_CONNECTION=<your-snow-connection-name>
 # 运行 DEV task 用的 snow CLI 连接名：令牌限定角色 FEATURELAB_DEV_OP（见 user-snowflake skill）
 SNOWFLAKE_CONNECTION_DEV_OP=<your-dev-op-connection-name>
 
-# dbt 本机 CLI 连接 Snowflake 用（feature-lab 仓库 profiles.yml 的 env_var()，与上面的 snow CLI 连接是两套独立凭据）
+# dbt 本机 CLI 连接 Snowflake 用（feature-lab 仓库 profiles.yml 的 env_var()）；口令不写在本文件，运行时从 snow CLI 默认连接的令牌文件读入
 SNOWFLAKE_ACCOUNT=<your-snowflake-account-identifier>
-SNOWFLAKE_USER=<your-snowflake-username>
-SNOWFLAKE_PASSWORD=<your-snowflake-password>
+SNOWFLAKE_USER="$(python3 -c 'import os, sys, tomllib; print(tomllib.load(open(os.path.expanduser("~/.config/snowflake/config.toml"), "rb"))["connections"][sys.argv[1]]["user"])' "$SNOWFLAKE_CONNECTION")"
+# 个人 role 与 schema 的命名依据（FEATURELAB_PERSONAL_<NAME>、DEV_<NAME>）；SNOWFLAKE_USER 是登录名，不能用于命名
+SNOWFLAKE_PERSONAL_NAME=<your-personal-name>
+SNOWFLAKE_PASSWORD="$(< "$HOME/.config/snowflake/default.pat")"
 
 # user-vibe-code develop 接口的临时开发 clone 所在目录
 DEV_CLONE_ROOT=<your-dev-clone-root>

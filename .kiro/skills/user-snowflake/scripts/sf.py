@@ -17,7 +17,7 @@ PREPROCESS_MODELS = FEATURE_LAB / "models" / "preprocess"
 
 def _context() -> tuple[str, str, str]:
     out = subprocess.run(
-        ["bash", "-c", f"source '{LOCAL_CONTEXT}' >/dev/null 2>&1; echo $SNOWFLAKE_CONNECTION; echo $SNOWFLAKE_USER; "
+        ["bash", "-c", f"source '{LOCAL_CONTEXT}' >/dev/null 2>&1; echo $SNOWFLAKE_CONNECTION; echo $SNOWFLAKE_PERSONAL_NAME; "
                        "echo $SNOWFLAKE_CONNECTION_DEV_OP"],
         capture_output=True, text=True, check=True,
     ).stdout.split("\n")
