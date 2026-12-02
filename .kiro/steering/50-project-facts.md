@@ -29,6 +29,10 @@ inclusion: always
 
 `[review]` 实验和测试一律在独立输出目录（`test/`、`exp/`）运行，禁止在仓库目录内直接运行——Hydra 等会生成 `outputs/`、`train/`、`merged/` 等产物污染仓库代码。运行前确认工作目录在仓库之外。
 
+### feature-lab 与 compass-core 的测试交给 PR 的 CI  {#tests-via-ci}
+
+`feature-lab`（`ci.yaml`）和 `compass-core`（`pr-merge-check.yaml`，GPU runner）的 PR CI 各自运行其完整测试，改动的测试验证以 PR 的 CI 结果为准，不在本地独立运行这两个仓库的测试；`compass-core` 的 GPU 测试由该 CI 承担，满足 `30-domain-gpu.md#test-on-gpu`。`test/fenghe-nn` 被该 CI 排除、仅由 nightly workflow 运行，不适用本条。
+
 ### Hydra 管理的工作通过配置，不硬编码  {#hydra-config-not-hardcode}
 
 `[review]` 凡由 Hydra 负责的工作（实例化、超参设置等），其配置一律在 `app2/conf/` 下对应的 config group 中书写，禁止硬编码到代码中。需新增配置项而对应配置文件不存在时，先询问用户该配置应如何增加，不自行在代码里绕过 Hydra 配置体系。
