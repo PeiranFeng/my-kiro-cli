@@ -6,6 +6,7 @@
 |---|---|
 | plan-review 检查的方案 | 一、二，方案含测试计划时加四 |
 | develop 交出的代码 | 一、三、四 |
+| hotfix 交出的代码 | 一中的范围、复用与框架、防御与失败三组，改动含测试时加四 |
 | code-review 检查的代码 | 一、三，改动含测试时加四 |
 | testcase 交出的测试 | 四 |
 | plan-review、code-review、premise 的回复 | 五 |
