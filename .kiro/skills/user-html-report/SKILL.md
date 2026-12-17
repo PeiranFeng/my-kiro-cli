@@ -73,3 +73,11 @@ description: 【agent 内部使用，不由用户直接调用】生成自包含�
 ```text
 scp -r peiran@fengheasia.com@10.0.2.28:<本地绝对路径> C:\Data\data\htmls\<下载子目录>\<file.html>
 ```
+
+给出下载命令时，同时提醒用户可在本地执行下面的命令，一次性增量下载服务器 `htmls/` 下所有汇报：
+
+```text
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\Data\scripts\sync_htmls.ps1
+```
+
+脚本只下载本地缺失的文件，不覆盖已有文件，因而保留本地画笔标记；依赖文件名带生成时刻、不重名。脚本的副本是 `scripts/sync_htmls.ps1`，用户本地丢失时用 `scp` 从服务器复制或直接取该副本；其中服务器路径到本地子目录的映射须与各调用方指定的 `<下载子目录>` 保持一致，调用方新增或改动下载子目录时同步更新该脚本。
