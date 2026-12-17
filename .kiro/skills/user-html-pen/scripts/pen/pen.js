@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const SKIP = 'svg,nav,style,script,noscript,title,.filters,#pen-root';
+  const SKIP = 'svg,nav,style,script,noscript,title,.filters,#pen-root,[data-pen-skip]';
   const RECENT_KEY = 'pen:recent';
   const TIP_GAP = 14;
   const DEFAULT_RECENT = ['#ffe066', '#8ce99a', '#74c0fc', '#faa2c1', '#ffa94d'];

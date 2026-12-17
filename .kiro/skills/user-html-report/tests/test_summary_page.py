@@ -6,7 +6,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 import summary_charts as charts  # noqa: E402
 import summary_page as sp  # noqa: E402
-import summary_pen as pen  # noqa: E402
+sys.path.insert(0, str(Path(__file__).parents[2] / "user-html-pen" / "scripts"))
+import html_pen as pen  # noqa: E402
 
 
 def sample_page():

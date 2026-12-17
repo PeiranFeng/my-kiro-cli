@@ -1,23 +1,25 @@
 """Page builder for the summary HTML: one deterministic layout with sidebar, overview table, conclusion card,
-status badges, filterable tables, folding and hover tips. Standard library only; the only scripts are the pen script and its data block (summary_pen).
+status badges, filterable tables, folding and hover tips. Standard library only; the only scripts are the pen script and its data block (html_pen).
 
 Usage: put this directory on sys.path, build a Page, call add/h2/h3/table/..., then render() and write the string.
 render() raises ValueError when check() finds a broken anchor, a duplicate id, an invalid SVG, an external resource or a script other than the pen's.
 """
 import html as _html
-import json
 import re
+import sys
 import xml.dom.minidom
 from html.parser import HTMLParser
+from pathlib import Path
 
 import summary_charts as charts
-import summary_pen as pen
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'user-html-pen' / 'scripts'))
+import html_pen as pen  # noqa: E402
 
 STATUS_LABEL = {'active': ('进行中', 'ok'), 'blocked': ('暂停', 'warn'), 'archived': ('已归档', 'mute'),
                 'open': ('开放', 'ok'), 'done': ('已解释', 'ok')}
 BADGE_KINDS = ('ok', 'warn', 'bad', 'info', 'plan', 'mute')
 MAX_FILTER_VALUES = 8
-PEN_SCRIPT_EXTERNAL = re.compile(r'https?:|\bfetch\s*\(|XMLHttpRequest|\bimport\s*\(|importScripts|WebSocket|sendBeacon')
 SCRIPT_BLOCK = re.compile(r'<script\b.*?</script>', re.S)
 TIP_SKIP_TAGS = {'a', 'abbr', 'code', 'svg', 'style', 'script', 'title', 'nav', 'summary', 'h1', 'h2', 'h3'}
 
@@ -166,14 +168,9 @@ def check(doc: str) -> list[str]:
     problems = list(c.problems)
     for script_id, text in c.script_text.items():
         if script_id == pen.DATA_ID:
-            try:
-                data = json.loads(text)
-                valid = isinstance(data, dict) and isinstance(data.get('marks'), list) and isinstance(data.get('notes'), list)
-            except ValueError:
-                valid = False
-            if not valid:
-                problems.append('pen data block is not an object with "marks" and "notes" arrays')
-        elif m := PEN_SCRIPT_EXTERNAL.search(text):
+            if problem := pen.data_problem(text):
+                problems.append(problem)
+        elif m := pen.SCRIPT_EXTERNAL.search(text):
             problems.append(f'pen script references an external resource: {m.group(0)}')
     markup = SCRIPT_BLOCK.sub('', doc)
     problems += [f'duplicate id {i}' for i in sorted(c.dup)]
