@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课：晶圆出厂之后，芯片在哪两处被测</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  #pen-root { font-size: 13px; line-height: 1.4; }
+  #pen-fab { position: fixed; right: 18px; bottom: 18px; z-index: 60; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #cdd6e8; background: #fff; box-shadow: 0 2px 8px rgba(30, 40, 70, .25); font-size: 20px; cursor: pointer; }
+  #pen-fab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #pen-palette { position: fixed; right: 18px; bottom: 72px; z-index: 61; width: 236px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 16px rgba(30, 40, 70, .25); }
+  #pen-handle { padding: 6px 10px; border-radius: 10px 10px 0 0; background: #eef2fa; color: var(--muted); font-weight: 600; cursor: move; touch-action: none; user-select: none; }
+  #pen-root .pen-body { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+  #pen-root .pen-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  #pen-root .pen-sw { display: flex; gap: 6px; }
+  #pen-root .pen-sw button { width: 28px; height: 28px; padding: 0; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #b8c0d0; cursor: pointer; }
+  #pen-root .pen-sw button.cur { box-shadow: 0 0 0 2px var(--accent); }
+  #pen-root .pen-btn { padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); font-size: 12.5px; cursor: pointer; }
+  #pen-root .pen-btn:hover { border-color: var(--accent); }
+  #pen-root .pen-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #pen-root input[type=color] { width: 30px; height: 26px; padding: 0; border: 1px solid var(--line); background: #fff; vertical-align: middle; cursor: pointer; }
+  #pen-menu { position: fixed; z-index: 70; width: 190px; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(30, 40, 70, .25); }
+  #pen-menu .pen-btn { display: block; width: 100%; margin-top: 6px; text-align: left; }
+  #pen-note-panel, #pen-del-panel { position: fixed; z-index: 71; width: 260px; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(30, 40, 70, .25); }
+  #pen-note-panel[hidden], #pen-del-panel[hidden], #pen-note-tip[hidden] { display: none; }
+  #pen-del-list { display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow-y: auto; }
+  #pen-del-list .pen-check { align-items: flex-start; white-space: pre-wrap; word-break: break-all; }
+  #pen-note-text { display: block; box-sizing: border-box; width: 100%; resize: vertical; font: inherit; }
+  #pen-root .pen-check { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  #pen-root .pen-switch { position: relative; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  #pen-root .pen-switch input { position: absolute; width: 0; height: 0; opacity: 0; }
+  #pen-root .pen-track { position: relative; flex: none; width: 34px; height: 18px; border-radius: 9px; background: #c3cad9; transition: background .15s; }
+  #pen-root .pen-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(30, 40, 70, .35); transition: transform .15s; }
+  #pen-root .pen-switch input:checked + .pen-track { background: var(--accent); }
+  #pen-root .pen-switch input:checked + .pen-track::after { transform: translateX(16px); }
+  #pen-root .pen-switch input:focus-visible + .pen-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #pen-note-tip { position: fixed; z-index: 90; max-width: 320px; padding: 6px 10px; border-radius: 6px; background: #1f2a44; color: #fff; box-shadow: 0 2px 8px rgba(30, 40, 70, .35); white-space: pre-wrap; pointer-events: none; }
+  #pen-note-tip ol { margin: 0; padding-left: 1.4em; }
+  ::highlight(pen-note) { text-decoration: underline solid #e8590c 2px; }
+  #pen-msg { position: fixed; left: 50%; bottom: 24px; z-index: 80; transform: translateX(-50%); padding: 6px 14px; border-radius: 6px; background: #b42a2a; color: #fff; }
+  @media print { #pen-root { display: none !important; } }
+</style></head>
+<body>
+<main>
+<h1>第 1 课：晶圆出厂之后，芯片在哪两处被测</h1>
+<p class="meta">约 15 分钟 · 入门 1/4 · 术语表见 <a href="../reference/glossary.html">reference/glossary.html</a></p>
+
+<div class="win">
+<strong>这节课结束时你能做到：</strong>指着“晶圆到成品”的流程，说出两次电性测试各发生在哪一步、测的是什么、用哪类配套设备。
+</div>
+
+<h2>1. 晶圆出厂后的五步</h2>
+<p>晶圆厂（foundry）把电路做在整片晶圆（wafer）上，交付时晶圆上排着很多个还没切开的裸片（die）。此后不管由哪家公司来做，步骤都是同一串。<sup class="cite"><a href="https://chipverify.com/physical-design/who-does-what-after-tapeout">[1]</a></sup></p>
+
+<ol class="flow">
+<li class="test"><strong>晶圆测试（wafer sort，也叫 probe 或 circuit probe，业内简称 CP）</strong>：测试机通过探针卡（probe card）接触晶圆上的每个裸片，运行测试程序，得到一张晶圆图（wafer map），记录每个位置的合格与否，通常还带分档编号（bin）。</li>
+<li>凸点（bumping）：倒装芯片和晶圆级封装才有，在整片晶圆上加焊球或焊柱。</li>
+<li>减薄与切割（thinning and dicing）：背面磨薄，贴膜后沿划片道切成一个个裸片。</li>
+<li>封装（assembly）：按晶圆图挑出合格裸片，装进封装并连好线。</li>
+<li class="test"><strong>最终测试（final test）</strong>：封装后的每颗芯片再测一遍，有时先做老化（burn-in），并常按速度或功耗分档。</li>
+</ol>
+
+<p>只有第 1 步和第 5 步是电性测试，这两步就是本课的主角。</p>
+
+<h2>2. 为什么封装前要先测一次</h2>
+<p>来源 [1] 给出三个理由：</p>
+<ul>
+<li>封装要花钱。把坏裸片封进去，封装材料、装配时间和最终测试时间都白费了。</li>
+<li>晶圆图是良率的“照片”。失效集中在边缘、成环或沿某个曝光区，指向工艺原因；零散分布，指向随机缺陷。裸片一旦分开，这张图就没了。</li>
+<li>有些测试在晶圆上更容易做，比如模拟电路的修调（trimming）、烧录熔丝（fuse）、测漏电。</li>
+</ul>
+
+<h2>3. 晶圆厂测的，和芯片公司测的，不是一回事</h2>
+<p>晶圆厂交付前做的是晶圆验收测试（WAT），用来保证它的工艺达标。“设计本身对不对”，要靠晶圆测试和最终测试，这是芯片公司自己的事，除非合同另有约定。<sup class="cite"><a href="https://chipverify.com/physical-design/who-does-what-after-tapeout">[1]</a></sup></p>
+
+<h2>4. 两次测试各用哪类设备</h2>
+<p>两次测试都由同一类测试机（ATE，自动测试设备）发出信号、读取响应，区别在于它怎么接触芯片：</p>
+<table>
+<tr><th></th><th>晶圆测试</th><th>最终测试</th></tr>
+<tr><td>被测对象</td><td>晶圆上的裸片</td><td>封装后的芯片</td></tr>
+<tr><td>搬运设备</td><td>探针台（wafer prober）</td><td>分选机（handler）</td></tr>
+<tr><td>接触方式</td><td>探针卡</td><td>最终测试用的接口硬件</td></tr>
+<tr><td>产出</td><td>晶圆图</td><td>分档后的成品</td></tr>
+</table>
+<p>爱德万在 V93000 页面上提到，它的平台覆盖从工程用小系统到高针数的晶圆测试和最终测试系统，并列出探针卡与 DUT（被测器件）接口板，同时提到先进的探针台和分选机。<sup class="cite"><a href="https://www.advantest.com/en/products/semiconductor-test-system/soc/v93000/">[2]</a></sup></p>
+
+<h2>5. 先回想，再测验</h2>
+<div class="recall">合上这页，在脑中默写一遍五步，标出哪两步是电性测试。再往下做题；回想比重读更能留下记忆。</div>
+
+<div class="quiz">
+<div class="q" data-explain="晶圆图记录的是晶圆上每个裸片的测试结果，在晶圆测试这一步得到。">
+<p>Q1　封装之前，对晶圆上每个裸片做的电性测试叫什么？</p>
+<button class="opt">最终测试</button>
+<button class="opt" data-correct>晶圆测试</button>
+<button class="opt">老化测试</button>
+<button class="opt">来料检验</button>
+<div class="fb" data-pen-skip></div>
+</div>
+<div class="q" data-explain="封装要花钱，先挑出合格裸片，坏裸片就不会白白消耗封装与最终测试成本。">
+<p>Q2　为什么要在封装之前先测一遍裸片？</p>
+<button class="opt">为了让封装机器跑得更快</button>
+<button class="opt">为了取代最终测试这一步</button>
+<button class="opt" data-correct>为了避免封装已坏的裸片</button>
+<button class="opt">为了让晶圆厂少做些工序</button>
+<div class="fb" data-pen-skip></div>
+</div>
+<div class="q" data-explain="晶圆图按位置记录每个裸片的合格与否，通常还带分档编号。">
+<p>Q3　晶圆测试之后得到的晶圆图记录了什么？</p>
+<button class="opt" data-correct>每个裸片的合格与分档</button>
+<button class="opt">每片晶圆的出厂销售价</button>
+<button class="opt">每个封装体的引脚数量</button>
+<button class="opt">每台测试机的使用时长</button>
+<div class="fb" data-pen-skip></div>
+</div>
+<div class="q" data-explain="晶圆厂用晶圆验收测试保证工艺；设计是否正确由芯片公司通过晶圆测试和最终测试来检验。">
+<p>Q4　晶圆厂在交付晶圆前做的验收测试，主要保证什么？</p>
+<button class="opt">保证芯片设计功能正确</button>
+<button class="opt">保证成品能够出货销售</button>
+<button class="opt">保证客户测试程序正确</button>
+<button class="opt" data-correct>保证制造工艺本身达标</button>
+<div class="fb" data-pen-skip></div>
+</div>
+<p class="score" data-pen-skip></p>
+</div>
+
+<h2>6. 延伸阅读</h2>
+<p>首选来源：<a href="https://chipverify.com/physical-design/who-does-what-after-tapeout">ChipVerify：Who Does What After Tapeout</a>。文中还列出七种常见流程（IDM、Fabless 加封测厂、Fabless 自建测试厂等），下一课会用到。</p>
+
+<footer>
+<p>有不清楚的地方，直接问我（你的老师），可以追问任何一个词或一步。</p>
+<p>来源：[1] ChipVerify 上述文章；[2] 爱德万 V93000 官方产品页。</p>
+</footer>
+</main>
+<script src="../assets/quiz.js"></script>
+<div id="pen-root"><button id="pen-fab" type="button" title="画笔">✎</button><div id="pen-palette" hidden><div id="pen-handle">画笔（可拖动）</div><div class="pen-body"><div class="pen-sw" id="pen-swatches"></div><div class="pen-row"><input type="color" id="pen-color" title="更多颜色"><button type="button" class="pen-btn" id="pen-eye">吸管</button><button type="button" class="pen-btn" id="pen-erase">橡皮擦</button></div><div class="pen-row"><button type="button" class="pen-btn" id="pen-clear">清除全部</button></div></div></div><div id="pen-menu" hidden><div class="pen-sw" id="pen-menu-swatches"></div><label class="pen-btn">更多颜色 <input type="color" id="pen-menu-color"></label><button type="button" class="pen-btn" id="pen-menu-eye">吸管</button><button type="button" class="pen-btn" id="pen-menu-erase">橡皮擦</button><button type="button" class="pen-btn" id="pen-menu-note">注释</button><button type="button" class="pen-btn" id="pen-menu-unnote">清除注释</button><button type="button" class="pen-btn" id="pen-menu-copy">复制</button></div><div id="pen-note-panel" hidden><textarea id="pen-note-text" rows="3" placeholder="注释内容"></textarea><label class="pen-switch"><input type="checkbox" role="switch" id="pen-note-all"><span class="pen-track"></span>匹配全页相同字符串</label><div class="pen-row"><button type="button" class="pen-btn" id="pen-note-ok">确定</button><button type="button" class="pen-btn" id="pen-note-cancel">取消</button></div></div><div id="pen-del-panel" hidden><div id="pen-del-list"></div><label class="pen-switch"><input type="checkbox" role="switch" id="pen-del-all"><span class="pen-track"></span>匹配全页相同字符串</label><div class="pen-row"><button type="button" class="pen-btn" id="pen-del-ok">删除</button><button type="button" class="pen-btn" id="pen-del-cancel">取消</button></div></div><div id="pen-note-tip" hidden></div><div id="pen-msg" hidden></div></div><script type="application/json" id="pen-data">{"marks":[],"notes":[]}</script><script id="pen-script">(function () {
+  'use strict';
+  const SKIP = 'svg,nav,style,script,noscript,title,.filters,#pen-root,[data-pen-skip]';
+  const RECENT_KEY = 'pen:recent';
+  const TIP_GAP = 14;
+  const DEFAULT_RECENT = ['#ffe066', '#8ce99a', '#74c0fc', '#faa2c1', '#ffa94d'];
+  const MAX_RECENT = 5;
+  const MSG_MS = 3000;
+  const HEX = /^#[0-9a-f]{6}$/;
+  const DATA_BLOCK = new RegExp('(<scr' + 'ipt type="application/json" id="pen-data">)[\\s\\S]*?(</scr' + 'ipt>)');
+
+  const $ = (id) => document.getElementById(id);
+
+  function textNodes(doc) {
+    const out = [];
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.nodeValue.trim() && !(n.parentElement && n.parentElement.closest(SKIP))
+        ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT)
+    });
+    while (walker.nextNode()) out.push(walker.currentNode);
+    return out;
+  }
+
+  function pageHash(list) {
+    const str = list.map((n) => n.nodeValue).join('\n');
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+  }
+
+  // A mark is [text node index, start offset, end offset, '#rrggbb'].
+  function subtract(list, n, s, e) {
+    const out = [];
+    for (const m of list) {
+      if (m[0] !== n || m[2] <= s || m[1] >= e) { out.push(m); continue; }
+      if (m[1] < s) out.push([n, m[1], s, m[3]]);
+      if (m[2] > e) out.push([n, e, m[2], m[3]]);
+    }
+    return out;
+  }
+
+  function sanitize(raw, list) {
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((m) => Array.isArray(m) && m.length === 4 && Number.isInteger(m[0]) && Number.isInteger(m[1])
+      && Number.isInteger(m[2]) && HEX.test(m[3]) && m[0] >= 0 && m[0] < list.length && m[1] >= 0
+      && m[1] < m[2] && m[2] <= list[m[0]].nodeValue.length);
+  }
+
+  // A note is one underline: {segs: [[text node index, start, end], ...], texts: [...]}; the segments may sit in several text nodes, texts keep insertion order.
+  function validSeg(a, list) {
+    return Array.isArray(a) && a.length === 3 && Number.isInteger(a[0]) && Number.isInteger(a[1]) && Number.isInteger(a[2])
+      && a[0] >= 0 && a[0] < list.length && a[1] >= 0 && a[1] < a[2] && a[2] <= list[a[0]].nodeValue.length;
+  }
+
+  // Also accepts the earlier flat form [node, start, end, text], one underline per entry.
+  function sanitizeNotes(raw, list) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const m of raw) {
+      if (Array.isArray(m) && m.length === 4 && validSeg(m.slice(0, 3), list) && typeof m[3] === 'string' && m[3] !== '') {
+        out.push({ segs: [m.slice(0, 3)], texts: [m[3]] });
+      } else if (m && Array.isArray(m.segs) && m.segs.length && m.segs.every((a) => validSeg(a, list))
+        && Array.isArray(m.texts) && m.texts.length && m.texts.every((t) => typeof t === 'string' && t !== '')) {
+        out.push({ segs: m.segs.map((a) => a.slice()), texts: m.texts.slice() });
+      }
+    }
+    return out;
+  }
+
+  function segsOverlap(a, b) { return a[0] === b[0] && a[1] < b[2] && a[2] > b[1]; }
+
+  function touches(note, targets) { return note.segs.some((a) => targets.some((b) => segsOverlap(a, b))); }
+
+  function coalesce(segs) {
+    const sorted = segs.map((a) => a.slice()).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const out = [];
+    for (const a of sorted) {
+      const last = out[out.length - 1];
+      if (last && last[0] === a[0] && a[1] <= last[2]) last[2] = Math.max(last[2], a[2]);
+      else out.push(a);
+    }
+    return out;
+  }
+
+  // Adds a text over segs; every underline it intersects (touching is not intersecting) joins into one, whose segments and texts are the unions.
+  function addNote(list, segs, text) {
+    let cover = segs;
+    const taken = new Set();
+    for (let grew = true; grew;) {
+      grew = false;
+      list.forEach((note, i) => {
+        if (!taken.has(i) && touches(note, cover)) {
+          taken.add(i);
+          cover = cover.concat(note.segs);
+          grew = true;
+        }
+      });
+    }
+    const texts = [];
+    list.forEach((note, i) => { if (taken.has(i)) for (const t of note.texts) if (!texts.includes(t)) texts.push(t); });
+    if (!texts.includes(text)) texts.push(text);
+    const joined = { segs: coalesce(cover), texts };
+    const first = list.findIndex((note, i) => taken.has(i));
+    const out = [];
+    list.forEach((note, i) => {
+      if (!taken.has(i)) out.push(note);
+      else if (i === first) out.push(joined);
+    });
+    if (first === -1) out.push(joined);
+    return out;
+  }
+
+  function mergeNotes(raw, nodeList) {
+    let acc = [];
+    for (const note of sanitizeNotes(raw, nodeList)) for (const t of note.texts) acc = addNote(acc, note.segs, t);
+    return acc;
+  }
+
+  function replaceDataBlock(text, list, noteList) {
+    if (!DATA_BLOCK.test(text)) throw new Error('文件中没有 pen-data 块');
+    const json = JSON.stringify({ marks: list, notes: noteList }).replace(/</g, '\\u003c');
+    return text.replace(DATA_BLOCK, (all, open, close) => open + json + close);
+  }
+
+  const supported = !!(window.CSS && CSS.highlights && window.Highlight);
+  const root = $('pen-root');
+  const fab = $('pen-fab');
+  const palette = $('pen-palette');
+  const handle = $('pen-handle');
+  const menu = $('pen-menu');
+  const msg = $('pen-msg');
+  const notePanel = $('pen-note-panel');
+  const noteText = $('pen-note-text');
+  const noteAll = $('pen-note-all');
+  const noteTip = $('pen-note-tip');
+  const delPanel = $('pen-del-panel');
+  const delList = $('pen-del-list');
+  const delAll = $('pen-del-all');
+  const eyeAvailable = 'EyeDropper' in window;
+
+  let msgTimer = 0;
+  function fail(text) {
+    msg.textContent = text;
+    msg.hidden = false;
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => { msg.hidden = true; }, MSG_MS);
+  }
+
+  if (!supported) {
+    fab.hidden = true;
+    fail('此浏览器不支持画笔');
+    return;
+  }
+
+  const nodes = textNodes(document);
+  const hash = pageHash(nodes);
+  const key = 'pen:v1:' + hash;
+  const notesKey = 'pen:notes:v1:' + hash;
+  const sheet = (() => { const st = document.createElement('style'); document.head.appendChild(st); return st.sheet; })();
+  const ruled = new Set();
+  let live = new Set();
+  let marks = [];
+  let notes = [];
+  let noteRanges = [];
+  let noteRange = null;
+  let delRange = null;
+  let delChoices = [];
+  const baseTips = Array.from(document.querySelectorAll('abbr.tip[data-note]')).map((a) => {
+    const r = new Range();
+    r.selectNodeContents(a);
+    return { range: r, text: a.dataset.note };
+  });
+  let tipKey = '';
+  let recents = [];
+  let current = '';
+  let tool = 'off';
+  let saved = null;
+  let menuRange = null;
+  let fileHandle = null;
+
+  // The data block is {marks, notes}; a bare array is a legacy block that holds marks only.
+  function blockData() {
+    let data = null;
+    try { data = JSON.parse($('pen-data').textContent); } catch (e) { data = null; }
+    if (Array.isArray(data)) return { marks: data, notes: [] };
+    return data && typeof data === 'object' ? data : { marks: [], notes: [] };
+  }
+
+  function loadStored(storageKey, fallback, clean) {
+    let raw = null;
+    try { raw = localStorage.getItem(storageKey); } catch (e) { raw = null; }
+    try { return clean(raw === null ? fallback : JSON.parse(raw), nodes); } catch (e) { return []; }
+  }
+
+  function loadRecents() {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch (e) { list = []; }
+    list = Array.isArray(list) ? list.filter((c) => HEX.test(c)) : [];
+    for (const c of DEFAULT_RECENT) if (list.length < MAX_RECENT && !list.includes(c)) list.push(c);
+    return list.slice(0, MAX_RECENT);
+  }
+
+  function touchRecent(color) {
+    recents = [color].concat(recents.filter((c) => c !== color)).slice(0, MAX_RECENT);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(recents)); } catch (e) { /* storage is best effort */ }
+  }
+
+  function paint() {
+    const groups = new Map();
+    for (const m of marks) {
+      const r = new Range();
+      r.setStart(nodes[m[0]], m[1]);
+      r.setEnd(nodes[m[0]], m[2]);
+      if (!groups.has(m[3])) groups.set(m[3], []);
+      groups.get(m[3]).push(r);
+    }
+    const seen = new Set();
+    groups.forEach((ranges, color) => {
+      const name = 'pen-' + color.slice(1);
+      if (!ruled.has(color)) {
+        sheet.insertRule('::highlight(' + name + '){background-color:' + color + '}', sheet.cssRules.length);
+        ruled.add(color);
+      }
+      CSS.highlights.set(name, new Highlight(...ranges));
+      seen.add(name);
+    });
+    live.forEach((name) => { if (!seen.has(name)) CSS.highlights.delete(name); });
+    live = seen;
+  }
+
+  function commit() {
+    marks.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    paint();
+    try { localStorage.setItem(key, JSON.stringify(marks)); } catch (e) { /* storage is best effort */ }
+  }
+
+  function commitNotes() {
+    noteRanges = notes.map((note) => note.segs.map((a) => {
+      const r = new Range();
+      r.setStart(nodes[a[0]], a[1]);
+      r.setEnd(nodes[a[0]], a[2]);
+      return r;
+    }));
+    const flat = noteRanges.flat();
+    if (flat.length) CSS.highlights.set('pen-note', new Highlight(...flat));
+    else CSS.highlights.delete('pen-note');
+    hideTip();
+    try { localStorage.setItem(notesKey, JSON.stringify(notes)); } catch (e) { /* storage is best effort */ }
+  }
+
+  function hideTip() {
+    noteTip.hidden = true;
+    tipKey = '';
+  }
+
+  // Half-open rect test: two notes that meet at an edge never both cover the same pixel.
+  function covers(range, x, y) {
+    return Array.from(range.getClientRects()).some((r) => x >= r.left && x < r.right && y >= r.top && y < r.bottom);
+  }
+
+  function showTip(e) {
+    if ((!notes.length && !baseTips.length) || root.contains(e.target)) { hideTip(); return; }
+    const texts = baseTips.filter((t) => covers(t.range, e.clientX, e.clientY)).map((t) => t.text);
+    noteRanges.forEach((ranges, i) => {
+      if (ranges.some((r) => covers(r, e.clientX, e.clientY))) texts.push(...notes[i].texts);
+    });
+    if (!texts.length) { hideTip(); return; }
+    const hitKey = JSON.stringify(texts);
+    if (hitKey !== tipKey) {
+      tipKey = hitKey;
+      noteTip.textContent = '';
+      if (texts.length === 1) {
+        noteTip.textContent = texts[0];
+      } else {
+        const ol = document.createElement('ol');
+        for (const text of texts) {
+          const li = document.createElement('li');
+          li.textContent = text;
+          ol.appendChild(li);
+        }
+        noteTip.appendChild(ol);
+      }
+    }
+    noteTip.hidden = false;
+    noteTip.style.left = Math.max(0, Math.min(e.clientX + TIP_GAP, window.innerWidth - noteTip.offsetWidth - 8)) + 'px';
+    noteTip.style.top = Math.max(0, Math.min(e.clientY + TIP_GAP, window.innerHeight - noteTip.offsetHeight - 8)) + 'px';
+  }
+
+  function segments(range) {
+    const out = [];
+    nodes.forEach((node, n) => {
+      if (!range.intersectsNode(node)) return;
+      const s = node === range.startContainer ? range.startOffset : 0;
+      const e = node === range.endContainer ? range.endOffset : node.nodeValue.length;
+      if (s < e) out.push([n, s, e]);
+    });
+    return out;
+  }
+
+  function applyRange(range, color) {
+    let next = marks;
+    for (const seg of segments(range)) {
+      next = subtract(next, seg[0], seg[1], seg[2]);
+      if (color) next.push([seg[0], seg[1], seg[2], color]);
+    }
+    marks = next;
+    if (color) { touchRecent(color); renderSwatches(); }
+    commit();
+  }
+
+  function liveRange() {
+    const sel = window.getSelection();
+    if (!sel.rangeCount || sel.isCollapsed) return null;
+    return sel.getRangeAt(0).cloneRange();
+  }
+
+  function clearSelection() { window.getSelection().removeAllRanges(); }
+
+  function inside(range, x, y) {
+    return Array.from(range.getClientRects()).some((r) => x >= r.left - 2 && x <= r.right + 2 && y >= r.top - 2 && y <= r.bottom + 2);
+  }
+
+  function swatchRow(container, onPick) {
+    container.textContent = '';
+    for (const c of recents) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.style.background = c;
+      b.title = c;
+      if (c === current && tool === 'pen') b.className = 'cur';
+      b.addEventListener('click', () => onPick(c));
+      container.appendChild(b);
+    }
+  }
+
+  function renderSwatches() {
+    swatchRow($('pen-swatches'), (c) => { current = c; tool = 'pen'; renderSwatches(); });
+    swatchRow($('pen-menu-swatches'), (c) => { applyRange(menuRange, c); closeMenu(); });
+    $('pen-erase').classList.toggle('on', tool === 'erase');
+    $('pen-color').value = current;
+  }
+
+  function pickColor(color) {
+    current = color;
+    tool = 'pen';
+    touchRecent(color);
+    renderSwatches();
+  }
+
+  function eyedrop(onColor) {
+    new EyeDropper().open().then((r) => onColor(r.sRGBHex.toLowerCase())).catch(() => {});
+  }
+
+  function place(el, x, y) {
+    el.hidden = false;
+    el.style.left = Math.max(0, Math.min(x, window.innerWidth - el.offsetWidth - 8)) + 'px';
+    el.style.top = Math.max(0, Math.min(y, window.innerHeight - el.offsetHeight - 8)) + 'px';
+  }
+
+  function openMenu(x, y) {
+    renderSwatches();
+    place(menu, x, y);
+  }
+
+  function closeMenu() { menu.hidden = true; menuRange = null; }
+
+  function closeNotePanel() { notePanel.hidden = true; noteRange = null; }
+
+  // Every exact, case-sensitive occurrence of the selected text inside single text nodes; null (after a message) when the selection cannot serve as a pattern.
+  function matchTargets(segs) {
+    if (segs.length !== 1) { fail('批量操作的选区需在同一个文本节点内'); return null; }
+    const pattern = nodes[segs[0][0]].nodeValue.slice(segs[0][1], segs[0][2]);
+    if (!pattern.trim()) { fail('批量操作的选区不能只有空白'); return null; }
+    const targets = [];
+    nodes.forEach((node, n) => {
+      for (let at = node.nodeValue.indexOf(pattern); at !== -1; at = node.nodeValue.indexOf(pattern, at + pattern.length)) {
+        targets.push([n, at, at + pattern.length]);
+      }
+    });
+    return targets;
+  }
+
+  function submitNote() {
+    const text = noteText.value.trim();
+    if (!text) { fail('注释内容不能为空'); return; }
+    const segs = segments(noteRange);
+    const targets = noteAll.checked ? matchTargets(segs) : segs;
+    if (!targets) return;
+    if (!targets.length) { fail('选区内没有可注释的文字'); return; }
+    if (noteAll.checked) for (const t of targets) notes = addNote(notes, [t], text);
+    else notes = addNote(notes, targets, text);
+    commitNotes();
+    closeNotePanel();
+  }
+
+  function closeDelPanel() { delPanel.hidden = true; delRange = null; delChoices = []; }
+
+  // Lists each distinct note text under the selection once; deletion compares texts only, never list positions.
+  function openDelPanel(range, x, y) {
+    const segs = segments(range);
+    const texts = [];
+    for (const note of notes) if (touches(note, segs)) for (const t of note.texts) if (!texts.includes(t)) texts.push(t);
+    if (!texts.length) { fail('选区内没有可清除的注释'); return; }
+    delRange = range;
+    delAll.checked = false;
+    delList.textContent = '';
+    delChoices = texts.map((text) => {
+      const label = document.createElement('label');
+      label.className = 'pen-check';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = texts.length === 1;
+      label.appendChild(box);
+      label.appendChild(document.createTextNode(' ' + text));
+      delList.appendChild(label);
+      return { box, text };
+    });
+    place(delPanel, x, y);
+  }
+
+  function submitDelete() {
+    const chosen = delChoices.filter((c) => c.box.checked).map((c) => c.text);
+    if (!chosen.length) { fail('请勾选要删除的注释'); return; }
+    const segs = segments(delRange);
+    const targets = delAll.checked ? matchTargets(segs) : segs;
+    if (!targets) return;
+    notes = notes
+      .map((note) => (touches(note, targets) ? { segs: note.segs, texts: note.texts.filter((t) => !chosen.includes(t)) } : note))
+      .filter((note) => note.texts.length);
+    commitNotes();
+    closeDelPanel();
+  }
+
+  async function save() {
+    try {
+      if (!window.showSaveFilePicker) throw new Error('此浏览器不支持覆盖保存');
+      if (!fileHandle) {
+        fileHandle = await window.showSaveFilePicker({
+          suggestedName: decodeURIComponent(location.pathname.split('/').pop() || 'report.html'),
+          types: [{ description: 'HTML', accept: { 'text/html': ['.html', '.htm'] } }]
+        });
+      }
+      const opts = { mode: 'readwrite' };
+      if (await fileHandle.queryPermission(opts) !== 'granted' && await fileHandle.requestPermission(opts) !== 'granted') {
+        throw new Error('没有写入该文件的权限');
+      }
+      const file = await fileHandle.getFile();
+      const text = await file.text();
+      if (pageHash(textNodes(new DOMParser().parseFromString(text, 'text/html'))) !== hash) {
+        const empty = file.size === 0;
+        const bad = fileHandle;
+        fileHandle = null;
+        if (empty) { try { await bad.remove(); } catch (e) { /* a leftover empty file is reported below */ } }
+        throw new Error('所选文件不是当前页面');
+      }
+      const out = replaceDataBlock(text, marks, notes);
+      const writable = await fileHandle.createWritable();
+      await writable.write(out);
+      await writable.close();
+    } catch (e) {
+      fail(e && e.name === 'AbortError' ? '已取消保存' : '保存失败：' + (e && e.message ? e.message : e));
+    }
+  }
+
+  const block = blockData();
+  marks = loadStored(key, block.marks, sanitize);
+  notes = loadStored(notesKey, block.notes, mergeNotes);
+  recents = loadRecents();
+  current = recents[0];
+  paint();
+  commitNotes();
+  renderSwatches();
+  if (!eyeAvailable) { $('pen-eye').hidden = true; $('pen-menu-eye').hidden = true; }
+
+  root.addEventListener('mousedown', (e) => {
+    if (!(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) e.preventDefault();
+  });
+
+  fab.addEventListener('click', () => {
+    const open = palette.hidden;
+    palette.hidden = !open;
+    fab.classList.toggle('on', open);
+    tool = open ? 'pen' : 'off';
+    renderSwatches();
+  });
+  $('pen-color').addEventListener('change', (e) => pickColor(e.target.value.toLowerCase()));
+  $('pen-eye').addEventListener('click', () => eyedrop(pickColor));
+  $('pen-erase').addEventListener('click', () => { tool = tool === 'erase' ? 'pen' : 'erase'; renderSwatches(); });
+  $('pen-clear').addEventListener('click', () => { marks = []; commit(); });
+
+  $('pen-menu-color').addEventListener('change', (e) => { applyRange(menuRange, e.target.value.toLowerCase()); closeMenu(); });
+  $('pen-menu-eye').addEventListener('click', () => eyedrop((c) => { applyRange(menuRange, c); closeMenu(); }));
+  $('pen-menu-erase').addEventListener('click', () => { applyRange(menuRange, null); closeMenu(); });
+  $('pen-menu-note').addEventListener('click', () => {
+    const box = menu.getBoundingClientRect();
+    noteRange = menuRange;
+    closeMenu();
+    noteText.value = '';
+    noteAll.checked = false;
+    place(notePanel, box.left, box.top);
+    noteText.focus();
+  });
+  $('pen-menu-unnote').addEventListener('click', () => {
+    const box = menu.getBoundingClientRect();
+    const range = menuRange;
+    closeMenu();
+    openDelPanel(range, box.left, box.top);
+  });
+  $('pen-del-ok').addEventListener('click', submitDelete);
+  $('pen-del-cancel').addEventListener('click', closeDelPanel);
+  $('pen-note-ok').addEventListener('click', submitNote);
+  $('pen-note-cancel').addEventListener('click', closeNotePanel);
+  noteText.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); submitNote(); }
+  });
+  $('pen-menu-copy').addEventListener('click', () => {
+    const range = menuRange;
+    const text = range.toString();
+    closeMenu();
+    const viaSelection = () => {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.execCommand('copy');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(viaSelection);
+    else viaSelection();
+  });
+
+  document.addEventListener('selectionchange', () => {
+    const r = liveRange();
+    if (r && !root.contains(r.commonAncestorContainer)) saved = r;
+  });
+  document.addEventListener('mousedown', (e) => {
+    if (e.button === 0 && !root.contains(e.target)) saved = null;
+    if (!menu.hidden && !menu.contains(e.target)) closeMenu();
+    if (!notePanel.hidden && !notePanel.contains(e.target)) closeNotePanel();
+    if (!delPanel.hidden && !delPanel.contains(e.target)) closeDelPanel();
+  });
+  let hoverFrame = 0;
+  let hoverEvent = null;
+  document.addEventListener('mousemove', (e) => {
+    hoverEvent = e;
+    if (hoverFrame) return;
+    hoverFrame = requestAnimationFrame(() => { hoverFrame = 0; showTip(hoverEvent); });
+  });
+  document.documentElement.addEventListener('mouseleave', hideTip);
+  document.addEventListener('mouseup', (e) => {
+    if (tool === 'off' || e.button !== 0 || root.contains(e.target)) return;
+    const r = liveRange();
+    if (!r) return;
+    applyRange(r, tool === 'erase' ? null : current);
+    clearSelection();
+  });
+  document.addEventListener('contextmenu', (e) => {
+    if (e.shiftKey || root.contains(e.target)) return;
+    const r = liveRange() || saved;
+    if (!r || !inside(r, e.clientX, e.clientY)) return;
+    e.preventDefault();
+    menuRange = r;
+    openMenu(e.clientX, e.clientY);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) closeMenu();
+    if (e.key === 'Escape' && !notePanel.hidden) closeNotePanel();
+    if (e.key === 'Escape' && !delPanel.hidden) closeDelPanel();
+    if (e.code === 'KeyS' && e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
+      e.preventDefault();
+      save();
+    }
+  });
+  window.addEventListener('scroll', () => { if (!menu.hidden) closeMenu(); hideTip(); }, true);
+  window.addEventListener('resize', () => { closeMenu(); closeNotePanel(); closeDelPanel(); });
+
+  let drag = null;
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const r = palette.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    palette.style.right = 'auto';
+    palette.style.bottom = 'auto';
+    palette.style.left = r.left + 'px';
+    palette.style.top = r.top + 'px';
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const left = Math.max(0, Math.min(e.clientX - drag.dx, window.innerWidth - palette.offsetWidth));
+    const top = Math.max(0, Math.min(e.clientY - drag.dy, window.innerHeight - palette.offsetHeight));
+    palette.style.left = left + 'px';
+    palette.style.top = top + 'px';
+  });
+  const endDrag = () => { drag = null; };
+  handle.addEventListener('pointerup', endDrag);
+  handle.addEventListener('pointercancel', endDrag);
+})();</script></body>
+</html>
