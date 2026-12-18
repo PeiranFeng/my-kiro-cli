@@ -1,6 +1,6 @@
 ---
 name: user-rasp
-description: compass-rasp 仓库（Requirement-Architecture 流程：requirement/architecture/verification、specification/design/test、plan、执行与独立审查）在本控制台的完整执行入口。每次使用前先把本地 clone 更新到远程默认分支的最新提交，再按本文件的流程逐步读取 clone 中的原文并逐条执行。当用户要求按 rasp / req-arch-proc 流程做设计、审查设计文件、写 plan、按设计执行开发、独立审查，或询问当前处于流程的哪个阶段、要求检查本 skill 与 rasp 是否需要同步时使用。
+description: compass-rasp 仓库（Requirement-Architecture 流程：requirement/architecture/verification、specification/design/test、plan、执行与独立审查）在本控制台的完整执行入口。每次使用前先把本地 clone 更新到远程默认分支的最新提交，再按本文件的流程逐步读取 clone 中的原文并逐条执行。当用户要求按 rasp / req-arch-proc 流程做设计、审查设计文件、写 plan、按设计执行开发、独立审查，询问当前处于流程的哪个阶段、要求汇总当前 PR 内的 design 内容、证明后续阶段忠于 Stage 1 且是最佳实践并列出各阶段完成情况（summary），或要求检查本 skill 与 rasp 是否需要同步时使用。
 ---
 
 # user-rasp
@@ -33,6 +33,7 @@ clone 路径 `~/data/compass-rasp`，远程 `git@github.com:FinAI-Project/compas
 |---|---|---|
 | update | 检查本 skill 与 rasp 是否需要同步 | 无 |
 | status | 问当前处于哪个阶段、缺什么 | 无 |
+| summary | 汇总当前 PR 内的 design 内容，证明 Stage 2、3、4 忠于 Stage 1 且是最佳实践，列出各阶段已完成与尚未完成的部分，生成 HTML | 1 至 4 |
 | high-level | 审查或讨论 requirement / architecture / verification | 1 |
 | solid-design | 生成 specification / design / test，或 plan | 2、3 |
 | execute | 按已批准的设计写代码 | 4 |
@@ -52,7 +53,7 @@ clone 路径 `~/data/compass-rasp`，远程 `git@github.com:FinAI-Project/compas
 
 1. 第 0 步完成后，用 `git diff --stat <上次同步的提交>..HEAD` 列出 rasp 自上次同步以来改动的文件；该提交已不存在时，改为通读下列对照对象。
 2. 逐项对照，每项记“一致”或“需改”：
-   - 2.1 `SKILL.md` 第 1 节的阶段表，与本文件第 1 步的接口表。
+   - 2.1 `SKILL.md` 第 1 节的阶段表，与本文件第 1 步的接口表（`summary` 是本控制台自有接口，不参与对照；其引用的阶段名与阶段文件名取自该表，随之核对）。
    - 2.2 本文件引用的每个文件路径（`reference/` 下的指南与 `coding-style/`、`agents/*.json`）是否存在。
    - 2.3 本文件引用的每个章节号（`SKILL.md` 第 4、5 节，各阶段指南的节与条目号）是否仍在，含义是否仍与本文件的描述相符。
    - 2.4 各 agent JSON 的 `prompt` 与禁止项，与第 3 步里对应接口的描述（角色、不读的指南、不 commit 等）。
@@ -64,6 +65,13 @@ clone 路径 `~/data/compass-rasp`，远程 `git@github.com:FinAI-Project/compas
 
 1. 读 `SKILL.md` 第 1 节。
 2. 读目标仓库对应 `design/` 目录下现有文件，按第 1 节判断阶段、缺哪些文件。
+
+### summary（本控制台自有，不在 rasp 中，无 agent JSON）
+
+1. 第 0 步完成后，读 `references/summary.md`，按其目的与读者、范围、取数、阶段状态、P1 忠实性的五项证明、补充决定、P2 最佳实践的证明与页面布局执行，不读 rasp 的阶段指南；页面向只深度参与 Stage 1 的用户证明后续阶段忠于 Stage 1 且是最佳实践。
+2. 目标仓库不明确时先问用户；只读，不写 `design/`、不改源码、不 commit。
+3. 运行 `scripts/design_scan.py`（参数见 `references/summary.md`），读取范围内文件夹的全部 `.md`；再用同一模块的 `trace_rows()`、`impact_rows()`、`additions()`、`clause_rows()` 取证据；效率下界、原则矩阵与备选方案对照由当前 session 按 `references/summary.md` 的 P2 一节计算与填写；用 `user-agents-correspond` 的页面生成模块写出 HTML。
+4. 按 `references/summary.md` 的交付一节回复。
 
 ### high-level（`agents/design-consultant.json`）
 

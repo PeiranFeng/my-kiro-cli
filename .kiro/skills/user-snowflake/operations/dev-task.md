@@ -21,5 +21,5 @@ DBA 给的原始 SQL 以 `USE ROLE FEATURELAB_DEV_OP` 开头；`dev_op` 连接�
 ## 运行之后
 
 - 用 `dev_task.py status` 跟踪，结局从 `TASK_HISTORY` 读；要看 dbt 层面的细节，按 `incident/investigation.md` 取 dbt 日志。
-- 两个统计检查 task 目前每次运行都以 `FAILED` 结束（阈值问题见 feature-lab #223），在该问题解决前，它们的失败不代表这次构建失败。
 - Deploy（`feature-lab` 的 `deploy.yaml`）运行期间会先暂停任务再恢复，此时 `CORE` 显示为 `suspended`、没有排定的下一次运行，预检里的距离为空；等 Deploy 结束再判断。
+- 调度时间的改动（`orchestration/` 下的 cron）合并后，线上 `schedule` 要等该次 Deploy 的 `Update schedule` 步骤成功才变；用户说"已改调度"时，依次核对 PR 已合并、Deploy run 已成功、`dev_task.py status` 的 `schedule` 已变。Deploy 未结束或失败时 `CORE` 保持 `suspended`，不会按旧 cron 触发，也不会补跑。预检里的"下一次定时运行"以 Snowflake 会话时区（`-08:00`）显示。

@@ -20,7 +20,7 @@ steering 与 skill 只记录"看代码看不出来但必须知道"的内容。�
 
 ### 语言要求  {#language}
 
-所有回复只能使用中文或英文，禁止其他语言。上传到 GitHub 的文字使用英文，包括 commit message、PR comments；issue 和 PR 的标题使用英文，正文内容使用中文。
+所有回复只能使用中文或英文，禁止其他语言。上传到 GitHub 的文字中，commit message、issue 和 PR 的标题使用英文；评论（包括 PR comments）和 issue、PR 的正文使用中文。
 
 ### 时间用北京时间  {#beijing-time}
 

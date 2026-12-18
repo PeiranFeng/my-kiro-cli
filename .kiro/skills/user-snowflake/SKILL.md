@@ -1,11 +1,19 @@
 ---
 name: user-snowflake
-description: FeatureLab 数仓（Snowflake + feature-lab dbt）的现状调查、Snowflake 知识与构建者规范、临时 SQL 与高性能 SQL 编写、个人 schema 上的代码部署与数据验证、个人 schema 清理、线上报错调查、DEV 任务状态与历史的读取及经同意后的手动运行。用户要求这些操作或相关规范时使用。
+description: FeatureLab 数仓（Snowflake + feature-lab dbt）的现状调查、Snowflake 知识与构建者规范、按官方口径联网搜索某需求的最佳实践（search 接口）、临时 SQL 与高性能 SQL 编写、个人 schema 上的代码部署与数据验证、个人 schema 清理、线上报错调查、DEV 任务状态与历史的读取及经同意后的手动运行。用户要求这些操作或相关规范时使用。
 ---
 
 # user-snowflake
 
 访问入口、连接配置位置、认证限制、`preprocess_evaluate` 的共享 stage 见 `50-project-facts.md#snowflake`。
+
+## 调用
+
+```text
+/user-snowflake search <需求>
+```
+
+`search` 是独立接口：只按 [knowledge/official-best-practice.md](knowledge/official-best-practice.md) 联网搜索 Snowflake 官方口径下 `<需求>` 的最佳实践，不连接 Snowflake，也不顺带执行本 skill 的其他场景。没有命令时，按下表「按场景进入」选择。
 
 ## 按场景进入
 
@@ -13,12 +21,15 @@ description: FeatureLab 数仓（Snowflake + feature-lab dbt）的现状调查�
 |---|---|---|
 | 线上各 schema 的组织结构、数据量级、依赖关系 | [survey/method.md](survey/method.md)；preprocess 层另读 [survey/preprocess-layer.md](survey/preprocess-layer.md) | `schema_survey.py`、`layer_flow.py` |
 | Snowflake 知识、构建者推荐的用法 | [knowledge/snowflake-guide.md](knowledge/snowflake-guide.md)（构建者规范）、[knowledge/verified-facts.md](knowledge/verified-facts.md)（本项目实测） | — |
+| 按 Snowflake 官方口径查某需求的最佳实践（联网搜索） | [knowledge/official-best-practice.md](knowledge/official-best-practice.md) | `search`（`remote_web_search`、`web_fetch`，无脚本） |
 | 临时 SQL、编写或优化 SQL | [sql/writing.md](sql/writing.md)、[sql/verify.md](sql/verify.md) | `query_profile.py`、`my_queries.sh` |
 | 临时部署代码到个人 schema | [testing/naming.md](testing/naming.md)、[testing/deploy.md](testing/deploy.md) | `deploy.sh` |
 | 个人 schema 上的数据验证（一致性、耗时） | [testing/naming.md](testing/naming.md)、[testing/build.md](testing/build.md)、[testing/compare.md](testing/compare.md) | `preprocess_build.py`、`compare_tables.py` |
 | 个人 schema 清理 | [testing/clean.md](testing/clean.md) | `personal_schema_clean.py` |
 | DEV/PROD 线上 build 或部署报错 | [incident/investigation.md](incident/investigation.md) | `deploy.sh` |
+| DEV/PROD 定时构建（dbt build、统计检查、leakage 检查）最近一次的全部报错：汇总并逐个查明原因、向用户汇报 | [operations/build-status.md](operations/build-status.md)（步骤）；[incident/investigation.md](incident/investigation.md)（取证方法） | `build_status.py` |
 | DEV 任务状态与历史；PR 合并后手动运行 DEV | [operations/dev-task.md](operations/dev-task.md) | `dev_task.py` |
+| fl、pe 的 PR 合并后让 DEV 用上最新的 zip（pe 单独合并，或 fl 先于 pe 合并） | [operations/deploy-after-merge.md](operations/deploy-after-merge.md)（步骤）；[incident/investigation.md](incident/investigation.md)（机制） | — |
 
 接口的用法、步骤与产物写在各脚本头部的 docstring 或注释里，调用前先读。新增或修改 `scripts/` 下的脚本（以及测试中临时写的驱动脚本）时，脚本发出的每条 SQL 都按 [sql/writing.md](sql/writing.md) 的写法规则与 `user-explain` skill 的 `domain/snowflake-performance.md` 所列的官方常见问题逐条自查，完成后在回复中逐条给出结论；规则未覆盖、但实测发现的低效写法，先补进 `sql/writing.md` 再写代码。skill 文档不抄写 model 清单、数据流等随分支变化的结构，需要时用 `layer_flow.py` 从对应 ref 生成。
 

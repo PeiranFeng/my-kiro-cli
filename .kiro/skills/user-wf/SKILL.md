@@ -21,7 +21,7 @@ description: 主 session 通过 run_workflow 启动后台工作流（qwen3-coder
 | 持续监控 | 用户主动要求主 session 关闭 | 每次匹配消息发送 severity info 到 parent，持续运行 |
 | 定时 | 达到用户指定的北京时间截止时间 | 每次匹配消息发送 severity info 到 parent；截止时刻发送 severity success 并结束 |
 
-`lifecycles.md` 保存各生命周期的详细指示，供拼接到工作流 prompt。
+`lifecycles.md` 保存各生命周期的详细指示，供拼接到工作流 prompt；其「存活」一节记录工作流可能未经终止就结束。
 
 ## 场景
 

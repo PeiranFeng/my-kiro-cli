@@ -1,6 +1,6 @@
 ---
 name: user-explain
-description: 解释、回答、说明类回复的判断与写作流程，覆盖严格推导、因果机制、排查诊断、比较建议、结构说明、概念解释六类场景，另有 short、analysis、static、learn、embed 五个模式。当用户要求解释代码、数据表、公式、原理、方案，追问一条回复的依据，要求简短回答，要求只读静态解释，要求向 domain 补充背景知识，或要求让其他 skill 接入本 skill 时使用。
+description: 解释、回答、说明类回复的判断与写作流程，覆盖严格推导、因果机制、排查诊断、比较建议、结构说明、概念解释六类场景，另有 short、analysis、static、learn、embed、summary、evaluate 七个模式。当用户要求解释代码、数据表、公式、原理、方案，追问一条回复的依据，要求简短回答，要求只读静态解释，要求向 domain 补充背景知识，要求让其他 skill 接入本 skill，要求把 session 中的解释整理成 HTML 汇报，或要求评估某段回复、文档、HTML 是否符合本 skill 的原则并适度调整时使用。
 ---
 
 # user-explain
@@ -9,7 +9,7 @@ description: 解释、回答、说明类回复的判断与写作流程，覆盖�
 
 ## 模式
 
-用户未指明时使用默认模式。`short` 由 AI 按问题判定进入，或由用户要求进入，可与默认、`static`、`analysis` 组合；`learn`、`embed` 单独使用。
+用户未指明时使用默认模式。`short` 由 AI 按问题判定进入，或由用户要求进入，可与默认、`static`、`analysis` 组合；`evaluate` 可与 `static` 组合；`learn`、`embed`、`summary` 单独使用。
 
 | 模式 | 作用 | 细则 |
 |---|---|---|
@@ -19,6 +19,8 @@ description: 解释、回答、说明类回复的判断与写作流程，覆盖�
 | static | 只读静态解释，不运行任何代码 | `modes/static.md` |
 | learn | 用户明确提出时向 `domain/` 写入背景知识 | `modes/learn.md` |
 | embed | 用户要求让其他 skill 接入本 skill 时，给出接入建议 | `modes/embed.md` |
+| summary | 把 session 中的解释整理成 HTML，范围 last（默认）或 session | `modes/summary.md` |
+| evaluate | 评估用户给出的回复、文档或 HTML 是否符合本 skill 的原则，不符合时在原内容上适度调整 | `modes/evaluate.md` |
 
 ## 流程
 

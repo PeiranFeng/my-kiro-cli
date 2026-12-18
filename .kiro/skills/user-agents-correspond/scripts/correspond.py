@@ -10,17 +10,21 @@ import re
 import sys
 import tempfile
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 FILENAME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{9}Z)\.md$")
 WORK_ID_RE = re.compile(r"^([a-z0-9][a-z0-9-]*)-(\d+|_)-(\d+|_)-([1-9]\d*)$")
 SENSITIVE_RE = re.compile(r"(?i)\b(password|passphrase|secret|token|api[ _-]?key|private[ _-]?key|connection[ _-]?string)\b")
+NOTE_ID_RE = re.compile(r"^note-[a-z0-9]+(?:-[a-z0-9]+)*$")
+REFERENCE_RE = re.compile(r"https?://[^\s)>\]]+|`[^`\n]+`")
 POLL_INTERVAL_SECONDS = 10
 STATE_SCHEMA = "user-agents-correspond-state/v2"
+NOTE_SCHEMA = "user-agents-correspond-note/v1"
 MESSAGE_SCHEMA = "user-agents-correspond/v2"
 ACTIONS = {"information", "handoff", "request", "acknowledgement", "receipt"}
+BEIJING = timezone(timedelta(hours=8))
 RECEIPT_BODY = "已送达：消息已转交主 session，主 session 处理后另行回复。"
 
 
@@ -189,8 +193,8 @@ def update_work(arguments: argparse.Namespace) -> None:
     print(path)
 
 
-def move_state(root: Path, work_id: str, source_area: str, target_area: str) -> None:
-    source, _ = load_state(root, work_id, source_area)
+def move_state(root: Path, work_id: str, source_area: str, target_area: str, loader: Any = None) -> None:
+    source = (loader or load_state)(root, work_id, source_area)[0]
     target = state_path(root, work_id, target_area)
     target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     # Hard link then unlink moves the file byte-for-byte and fails instead of overwriting an existing target.
@@ -205,6 +209,117 @@ def archive_work(arguments: argparse.Namespace) -> None:
 
 def restore_work(arguments: argparse.Namespace) -> None:
     move_state(Path(arguments.correspondence_dir).resolve(), arguments.work_id, "archived", "active")
+
+
+def validate_note(note: dict[str, Any], work_id: str) -> None:
+    required = {"schema", "work_id", "topic", "created_at_utc", "updated_at_utc", "merged_from"}
+    if note.get("schema") != NOTE_SCHEMA or not required <= set(note) or note.get("work_id") != work_id:
+        fail("note schema or fields are invalid")
+    if not isinstance(note["merged_from"], list) or any(not isinstance(name, str) or not NOTE_ID_RE.fullmatch(name) for name in note["merged_from"]):
+        fail("note merged_from records are invalid")
+
+
+def load_note(root: Path, work_id: str, area: str = "notes") -> tuple[Path, dict[str, Any], str]:
+    if not NOTE_ID_RE.fullmatch(work_id):
+        fail(f"invalid note work_id: {work_id}")
+    path = state_path(root, work_id, area)
+    if not path.is_file():
+        fail(f"{area} note does not exist: {path}")
+    note, body = parse_frontmatter(path)
+    validate_note(note, work_id)
+    return path, note, body
+
+
+def save_note(path: Path, note: dict[str, Any], body: str) -> None:
+    note["updated_at_utc"] = utc_from_filename(new_filename())
+    atomic_write(path, write_frontmatter(note, body.rstrip("\n") + "\n"))
+
+
+def read_note_body(path: str) -> str:
+    body = Path(path).read_text(encoding="utf-8")
+    require_safe_text(body, "note body")
+    return body
+
+
+def update_note(arguments: argparse.Namespace) -> None:
+    root = Path(arguments.correspondence_dir).resolve()
+    if not NOTE_ID_RE.fullmatch(arguments.work_id):
+        fail(f"invalid note work_id: {arguments.work_id}")
+    require_safe_text(arguments.topic, "topic")
+    body = read_note_body(arguments.body_file)
+    if state_path(root, arguments.work_id, "archived-notes").exists():
+        fail(f"note is archived, restore it first: {arguments.work_id}")
+    path = state_path(root, arguments.work_id, "notes")
+    if path.exists():
+        _, note, _ = load_note(root, arguments.work_id)
+    else:
+        note = {"schema": NOTE_SCHEMA, "work_id": arguments.work_id, "topic": "", "created_at_utc": utc_from_filename(new_filename()), "updated_at_utc": "", "merged_from": []}
+    note["topic"] = arguments.topic
+    save_note(path, note, body)
+    print(path)
+
+
+def archive_note(arguments: argparse.Namespace) -> None:
+    move_state(Path(arguments.correspondence_dir).resolve(), arguments.work_id, "notes", "archived-notes", load_note)
+
+
+def restore_note(arguments: argparse.Namespace) -> None:
+    move_state(Path(arguments.correspondence_dir).resolve(), arguments.work_id, "archived-notes", "notes", load_note)
+
+
+def merge_notes(arguments: argparse.Namespace) -> None:
+    root = Path(arguments.correspondence_dir).resolve()
+    if arguments.target_work_id == arguments.source_work_id:
+        fail("target and source must be different notes")
+    require_safe_text(arguments.topic, "topic")
+    merged = read_note_body(arguments.body_file)
+    target_path, target, target_body = load_note(root, arguments.target_work_id)
+    source_path, source, source_body = load_note(root, arguments.source_work_id)
+    dropped = [reference for reference in dict.fromkeys(REFERENCE_RE.findall(target_body) + REFERENCE_RE.findall(source_body)) if reference not in merged]
+    if dropped:
+        fail("merged body drops links or code spans present in the sources: " + " | ".join(dropped))
+    archived = state_path(root, arguments.source_work_id, "archived-notes")
+    archived.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # Hard link first: it fails instead of overwriting, and keeps the source bytes intact if the target write fails.
+    os.link(source_path, archived)
+    try:
+        target["topic"] = arguments.topic
+        target["merged_from"] = list(dict.fromkeys(target["merged_from"] + [arguments.source_work_id] + source["merged_from"]))
+        save_note(target_path, target, merged)
+    except BaseException:
+        archived.unlink(missing_ok=True)
+        raise
+    source_path.unlink()
+    print(target_path)
+
+
+def summary(arguments: argparse.Namespace) -> None:
+    root = Path(arguments.correspondence_dir).resolve()
+    seconds, nanos = divmod(time.time_ns() - int(arguments.hours * 3600 * 1_000_000_000), 1_000_000_000)
+    cutoff = f"{datetime.fromtimestamp(seconds, UTC):%Y-%m-%dT%H:%M:%S}.{nanos:09d}Z"
+    is_note = arguments.type == "note"
+    id_re = NOTE_ID_RE if is_note else WORK_ID_RE
+    works = []
+    for label, directory in (("active", "notes" if is_note else "active"), ("archived", "archived-notes" if is_note else "archived")):
+        for path in sorted((root / "state" / directory).glob("*.md")):
+            if not id_re.fullmatch(path.stem):
+                continue
+            if is_note:
+                _, state, body = load_note(root, path.stem, directory)
+            else:
+                _, state = load_state(root, path.stem, directory)
+            if state["updated_at_utc"] < cutoff:
+                continue
+            updated = datetime.strptime(state["updated_at_utc"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=UTC).astimezone(BEIJING)
+            item = {"work_id": state["work_id"], "area": label, "updated_at_beijing": f"{updated:%Y-%m-%d %H:%M}"}
+            if is_note:
+                item.update({"topic": state["topic"], "merged_from": state["merged_from"], "content": body})
+            else:
+                item.update({"lifecycle": state["lifecycle"], "user_requirement": state["user_requirement"], "progress": state["progress"]})
+            works.append(item)
+    works.sort(key=lambda work: work["updated_at_beijing"], reverse=True)
+    since = datetime.fromtimestamp(seconds, UTC).astimezone(BEIJING)
+    print(json.dumps({"since_beijing": f"{since:%Y-%m-%d %H:%M}", "works": works}, ensure_ascii=False))
 
 
 def publish(arguments: argparse.Namespace) -> None:
@@ -378,6 +493,24 @@ def parser() -> argparse.ArgumentParser:
     restorer = commands.add_parser("restore")
     restorer.add_argument("--work-id", required=True)
     restorer.set_defaults(handler=restore_work)
+    summarizer = commands.add_parser("summary")
+    summarizer.add_argument("--hours", type=float, default=24)
+    summarizer.add_argument("--type", choices=["work", "note"], default="work")
+    summarizer.set_defaults(handler=summary)
+    note_update = commands.add_parser("note-update")
+    for name in ("work-id", "topic", "body-file"):
+        note_update.add_argument(f"--{name}", required=True)
+    note_update.set_defaults(handler=update_note)
+    note_archiver = commands.add_parser("note-archive")
+    note_archiver.add_argument("--work-id", required=True)
+    note_archiver.set_defaults(handler=archive_note)
+    note_restorer = commands.add_parser("note-restore")
+    note_restorer.add_argument("--work-id", required=True)
+    note_restorer.set_defaults(handler=restore_note)
+    note_merger = commands.add_parser("note-merge")
+    for name in ("target-work-id", "source-work-id", "topic", "body-file"):
+        note_merger.add_argument(f"--{name}", required=True)
+    note_merger.set_defaults(handler=merge_notes)
     return result
 
 
@@ -386,6 +519,8 @@ def main() -> None:
         arguments = parser().parse_args()
         if getattr(arguments, "timeout_seconds", 0) < 0:
             fail("timeout_seconds must not be negative")
+        if getattr(arguments, "hours", 1) <= 0:
+            fail("hours must be positive")
         arguments.handler(arguments)
     except (OSError, ValueError, json.JSONDecodeError) as error:
         print(f"user-agents-correspond: {error}", file=sys.stderr)

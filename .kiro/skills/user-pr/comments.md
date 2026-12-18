@@ -4,6 +4,10 @@
 
 ## 步骤
 
+### 0. 加载 user-review
+
+用 `load_resource` 加载 `skill::user-review`，读完后再进入第 1 步。
+
 ### 1. 拉取意见
 
 三类来源都要取：
