@@ -23,10 +23,34 @@ description: mattpocock/skills 仓库（Matt Pocock 的 agent skills；当前只
 
 直接调用 `teach` 时，在“执行总则”之外追加下列规则；上游 clone 不改。
 
-- 工作区：`~/data/my-kiro-cli/mattpocock/teach/<主题名>/`，`/teach` 在该目录下运行；一个主题一个子目录。
+- 工作区：`~/data/my-kiro-cli/mattpocock/teach/<主题名>/`，一个主题一个子目录。无论 session 的当前目录在哪，原文中的“current directory”和 `./lessons/`、`./reference/`、`./assets/`、`./learning-records/`、`MISSION.md`、`RESOURCES.md`、`NOTES.md` 等全部工作区路径，一律从该目录起算。
+- 主题名取自用户的话：与已有子目录对应时续用该目录；对应不上或有多个候选时先问用户，不自行新建。
 - 每写出一个 `lessons/*.html` 或 `reference/*.html`，用 `user-html-pen` skill 的 `html_pen.inject()` 注入画笔后再保存，写出后用该 skill 的约定自查：测验脚本生成或改写的区域带 `data-pen-skip`，其余正文在文件里写成静态文字；已含画笔的文件不重复注入。
 - 课程链接 `./assets/` 的共享样式与组件，保持上游原文，不内联。
 - 汇报末尾给出同步命令：`powershell -NoProfile -ExecutionPolicy Bypass -File C:\Data\scripts\sync_htmls.ps1`。映射与覆盖规则见 `user-html-report` skill 的“交付”一节，本文件不重复。
+
+## teach 的复习调度脚本
+
+`scripts/review.py` 是通用的间隔复习脚本，任何 teach 主题都可用；测试在 `tests/test_review.py`。用法：`python3 scripts/review.py --workspace <teach/主题目录> [--today YYYY-MM-DD] <due|status|add|record>`，`--workspace` 与 `--today` 写在子命令之前，输出一行 JSON，出错时退出码为 2、stderr 一行错误、不写任何文件。
+
+- 状态在 `<主题目录>/review/state.json`；`review/config.json` 可缺省，键为 `intervals`（默认 `[1,3,7,14,30,60]`）、`carriers`（`{载体名: closed|open}`，无默认，`add` 前必须定义）、`minutes`（默认 closed 1、open 3）、`new_content_limit_minutes`（默认 45）、`daily_limit_minutes`（默认 90）。
+- `add --id --text --carriers a,b,c`：至少 3 个互异载体，入库当天为第 0 次，次日首次到期。
+- `due`：输出当天到期项（含选定载体、估时、逾期天数）、`due_minutes`、`allow_new`（到期总估时不超过 45 分钟才为 true）与 `deferred`（超出每天 90 分钟上限而顺延的 id）；不改状态。
+- `record --file <答案文件>`：读 `practice_date`（北京日期）与 `reviews`（每条 `item_id`、`carrier`、布尔 `correct`），`lesson` 字段不被脚本使用；开放题判分后用 `record --item --carrier --correct true|false --date` 录入。同一结果按 `文件名|item_id|carrier`（手动录入为 `manual|日期|item|carrier`）去重，重复录入不改状态；练习日期必须晚于该项上次复习日，库里没有的 `item_id` 或批次中任一条出错都会使整批不写入。
+- 答对升一档（逾期再久也只升一档，最高档保持循环），答错回第 1 档，下次到期日均为练习日加该档间隔。
+- `status`：各档数量、到期数、`due_minutes` 与最近 7 天的答对数和总数。
+
+## teach 的作业答案上传脚本
+
+作业题写在 `lessons/*.html` 末尾，页面的“导出”按钮生成答案文件 `<lesson 编号>-<导出日期>.json`，用户把它放进本地 `C:\Data\data\htmls\teach\<主题>\homework\`，对应服务器目录是 `~/data/my-kiro-cli/mattpocock/teach/<主题>/homework/`。答案目录不下载回本地，`sync_htmls.ps1` 不处理它。
+
+`scripts/upload_homework.ps1` 是本地到服务器的单向上传脚本，用户 `scp` 到 `C:\Data\scripts\` 后运行：`powershell -NoProfile -ExecutionPolicy Bypass -File C:\Data\scripts\upload_homework.ps1`。
+
+- 不带参数，处理本地 `teach\*\homework\` 顶层的 `*.json`，子目录与其它文件不处理；服务器缺少该主题的 `homework/` 时先建好。
+- 服务器上缺失，或本地修改时间更晚才上传；不删除服务器上的任何文件，上传不带 `-p`，所以服务器上的修改时间是上传时刻。
+- 每传一个文件打印一行，最后打印 `Uploaded N file(s), skipped M`；ssh 或 scp 失败时打印出错位置并以退出码 1 结束，不继续后面的文件。
+- 主机与端口沿用 `sync_htmls.ps1`；`-LocalDir` 参数只供测试改本地根目录。
+- 每次直接调用 `teach`，在读取答案目录和开始上课之前，先在回复开头提醒用户上传作业：把导出的答案文件放进本地 `C:\Data\data\htmls\teach\<主题>\homework\`（`<主题>` 换成本次的主题名），再在本地运行上面的 PowerShell 命令；用户确认已上传后，才读服务器上的答案目录。
 
 ## 第 0 步：更新 clone（每个 session 首次加载本 skill 时做一次）
 

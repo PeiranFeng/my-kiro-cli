@@ -1,0 +1,22 @@
+.ha { display: inline-flex; margin-left: 6px; vertical-align: middle; font-size: 13px; }
+.ha button, #ha-root button { padding: 1px 8px; border: 1px solid var(--line, #cdd6e8); border-radius: 6px; background: #fff; color: var(--ink, #222); font: inherit; line-height: 1.5; cursor: pointer; }
+.ha button:hover, #ha-root button:hover { border-color: var(--accent, #2f5bd2); }
+.ha .ha-play.on, #ha-root button.on { background: var(--accent, #2f5bd2); border-color: var(--accent, #2f5bd2); color: #fff; }
+#ha-root { font-size: 13px; line-height: 1.4; }
+#ha-root #ha-fab { position: fixed; right: 18px; bottom: 72px; z-index: 60; width: 44px; height: 44px; padding: 0; border-radius: 50%; box-shadow: 0 2px 8px rgba(30, 40, 70, .25); font-size: 20px; }
+#ha-panel { position: fixed; right: 18px; bottom: 126px; z-index: 61; width: 270px; background: #fff; border: 1px solid var(--line, #cdd6e8); border-radius: 10px; box-shadow: 0 4px 16px rgba(30, 40, 70, .25); }
+#ha-panel[hidden] { display: none; }
+#ha-handle { padding: 6px 10px; border-radius: 10px 10px 0 0; background: #eef2fa; color: var(--muted, #667); font-weight: 600; cursor: move; touch-action: none; user-select: none; }
+#ha-panel .ha-body { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+#ha-panel .ha-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#ha-panel .ha-label { width: 3.2em; color: var(--muted, #667); }
+#ha-panel input[type=range] { flex: 1; min-width: 0; }
+#ha-panel[data-mode="once"] .ha-loop-only { display: none; }
+#ha-panel .ha-switch { position: relative; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+#ha-panel .ha-switch input { position: absolute; width: 0; height: 0; opacity: 0; }
+#ha-panel .ha-track { position: relative; flex: none; width: 34px; height: 18px; border-radius: 9px; background: #c3cad9; transition: background .15s; }
+#ha-panel .ha-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(30, 40, 70, .35); transition: transform .15s; }
+#ha-panel .ha-switch input:checked + .ha-track { background: var(--accent, #2f5bd2); }
+#ha-panel .ha-switch input:checked + .ha-track::after { transform: translateX(16px); }
+#ha-panel .ha-switch input:focus-visible + .ha-track { outline: 2px solid var(--accent, #2f5bd2); outline-offset: 2px; }
+@media print { .ha, #ha-root { display: none !important; } }
